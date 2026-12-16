@@ -250,7 +250,7 @@ jobs:
             echo
             echo 'Minimal AI is made for Windows 11 and should also run on Windows 10 version 2004 or later, which has not been tested. Pages are drawn by the Microsoft Edge WebView2 Runtime, which is part of Windows 11 and reaches Windows 10 through Windows Update. The Arm64 build is installed, opened and uninstalled on Arm64 by an automated test; it has not been used by hand.'
             echo
-            echo 'Minimal AI is not an assistant and is not made by, or affiliated with, Anthropic, OpenAI, xAI or Hark. You sign in on each assistant'"'"'s own page, under that assistant'"'"'s terms.'
+            echo 'Minimal AI is not an assistant and is not made by, or affiliated with, Anthropic, OpenAI, xAI, Hark or Perplexity. You sign in on each assistant'"'"'s own page, under that assistant'"'"'s terms.'
             echo
             echo '## SHA-256'
             echo
