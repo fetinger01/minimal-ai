@@ -48,8 +48,8 @@
 
 ; Inno Setup AppId. The x64 and Arm64 installers share it on purpose: installing the other
 ; architecture upgrades in place, so a PC never ends up with two entries, two shortcuts or two
-; uninstall entries. winget knows this installer by ProductCode {E7C48A5D-1D77-4099-AFD9-6BB303D9DC49}_is1.
-; Never change it.
+; uninstall entries. Windows keeps the uninstall entry under {E7C48A5D-1D77-4099-AFD9-6BB303D9DC49}_is1,
+; the ProductCode a winget manifest would name. Never change it.
 #define AppGuid "{{E7C48A5D-1D77-4099-AFD9-6BB303D9DC49}"
 
 ; Microsoft's permanent link to the newest .NET 10 Windows Desktop Runtime installer for this
@@ -325,7 +325,7 @@ end;
 // ---- Uninstalling ---------------------------------------------------------------------
 
 // True while the installed MinimalAi.exe is running: Windows then refuses to open it for writing.
-function ViewerRunning(): Boolean;
+function AppRunning(): Boolean;
 var
   Stream: TFileStream;
 begin
@@ -341,9 +341,10 @@ begin
 end;
 
 // Ends the processes of the installed copy, and only of that copy: a portable MinimalAi.exe in
-// another folder is left alone. Text typed into a page and not sent is lost, as it is when a browser closes. Backslash and apostrophe are the
-// escape and quote characters of the query language, so both are escaped in the path.
-procedure CloseViewers();
+// another folder is left alone. Text typed into a page and not sent is lost, as it is when a
+// browser closes. Backslash and apostrophe are the escape and quote characters of the query
+// language, so both are escaped in the path.
+procedure CloseApp();
 var
   Path: String;
   Locator, Services, Processes, Process: Variant;
@@ -378,11 +379,11 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Tries: Integer;
 begin
-  if (CurUninstallStep <> usUninstall) or not ViewerRunning() then
+  if (CurUninstallStep <> usUninstall) or not AppRunning() then
     Exit;
-  CloseViewers();
+  CloseApp();
   Tries := 0;
-  while ViewerRunning() and (Tries < 30) do
+  while AppRunning() and (Tries < 30) do
   begin
     Sleep(100);
     Tries := Tries + 1;

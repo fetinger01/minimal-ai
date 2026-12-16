@@ -69,7 +69,7 @@ function Show-Log([string] $Path, [int] $Tail = 80) {
     }
 }
 
-$viewer = $null
+$program = $null
 try {
     Write-Host "Setup: $Setup"
     Write-Host "Windows: $([Environment]::OSVersion.VersionString); user $([Security.Principal.WindowsIdentity]::GetCurrent().Name)"
@@ -116,21 +116,21 @@ try {
     # ---- open the window -------------------------------------------------------------------
     # A first start shows one empty window and loads no page, so the test reaches no website.
     if (-not $NoWindow) {
-        $viewer = Start-Process -FilePath $exe -PassThru
+        $program = Start-Process -FilePath $exe -PassThru
         $title = ''
-        for ($i = 0; $i -lt 120 -and -not $viewer.HasExited; $i++) {
+        for ($i = 0; $i -lt 120 -and -not $program.HasExited; $i++) {
             Start-Sleep -Milliseconds 500
-            $viewer.Refresh()
-            $title = $viewer.MainWindowTitle
+            $program.Refresh()
+            $title = $program.MainWindowTitle
             if ($title -eq 'Minimal AI') { break }
         }
-        Check 'The installed program opens its window' ($title -eq 'Minimal AI') "window title '$title', exited: $($viewer.HasExited)"
-        if (-not $viewer.HasExited) {
-            Check 'The program runs from the install folder' ($viewer.MainModule.FileName -eq $exe) "$($viewer.MainModule.FileName)"
+        Check 'The installed program opens its window' ($title -eq 'Minimal AI') "window title '$title', exited: $($program.HasExited)"
+        if (-not $program.HasExited) {
+            Check 'The program runs from the install folder' ($program.MainModule.FileName -eq $exe) "$($program.MainModule.FileName)"
             Start-Sleep -Seconds 5
-            $viewer.Refresh()
-            Check 'The window is still open five seconds later' (-not $viewer.HasExited)
-            Write-Host "Private memory with an empty window: $([math]::Round($viewer.PrivateMemorySize64 / 1MB)) MB"
+            $program.Refresh()
+            Check 'The window is still open five seconds later' (-not $program.HasExited)
+            Write-Host "Private memory with an empty window: $([math]::Round($program.PrivateMemorySize64 / 1MB)) MB"
         }
     }
 
@@ -139,9 +139,9 @@ try {
     $code = Invoke-AndWait (Join-Path $appDir 'unins000.exe') @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$uninstallLog`"")
     Check 'Uninstall finishes with exit code 0' ($code -eq 0) "exit code $code"
     for ($i = 0; $i -lt 40 -and (Test-Path -LiteralPath $appDir); $i++) { Start-Sleep -Milliseconds 250 }
-    if ($viewer) {
-        $viewer.Refresh()
-        Check 'Uninstall closed the window it had to remove' $viewer.HasExited
+    if ($program) {
+        $program.Refresh()
+        Check 'Uninstall closed the window it had to remove' $program.HasExited
     }
     Check 'The program folder is gone' (-not (Test-Path -LiteralPath $appDir)) (@(Get-ChildItem -LiteralPath $appDir -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.Name }) -join ', ')
     Check 'The Start menu shortcut is gone' (-not (Test-Path -LiteralPath $shortcut))
@@ -152,7 +152,7 @@ try {
 }
 finally {
     # only the window this test opened; a refusal above must not close anyone's own
-    if ($viewer -and -not $viewer.HasExited) { try { $viewer.Kill() } catch { } }
+    if ($program -and -not $program.HasExited) { try { $program.Kill() } catch { } }
 }
 
 Write-Host ''
