@@ -96,7 +96,8 @@ remove every trace, delete that folder.
 Download `MinimalAi-Setup-x64.exe` from the [newest release](https://github.com/fetinger01/minimal-ai/releases/latest),
 or `MinimalAi-Setup-arm64.exe` for an Arm PC. It installs for your user account without admin
 rights and adds a Start menu entry. If the Microsoft .NET Desktop Runtime 10 is missing, it
-downloads Microsoft's installer for it and runs it. The portable zips hold `MinimalAi.exe` alone.
+downloads Microsoft's installer for it and runs it. The portable zips hold `MinimalAi.exe` and the
+two license texts.
 
 The pages are drawn by the Microsoft Edge WebView2 Runtime, which is part of Windows 11 and
 reaches Windows 10 through Windows Update.
