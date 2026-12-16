@@ -21,6 +21,8 @@ internal sealed record Assistant(string Id, string Name, string Home, string[] H
             null, "Grok keeps usage in its own Settings, under Usage"),
         new("hark",    "Hark",    "https://hark.com/",    new[] { "hark.com" },
             null, "Hark has no usage page"),
+        new("perplexity", "Perplexity", "https://www.perplexity.ai/", new[] { "perplexity.ai" },
+            "https://www.perplexity.ai/account/usage", "Perplexity usage"),
     };
 
     public static Assistant? Find(string? id)

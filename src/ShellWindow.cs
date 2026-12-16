@@ -43,7 +43,7 @@ internal sealed class Tab
 /// sign-ins inside the engine (a WebView2 profile), so two accounts of the same assistant stay
 /// signed in side by side. The app never reads, copies or sends what is in that storage, and it
 /// never touches the page: no scripts go in, and all it takes from a page is what a browser
-/// shows on a tab: its title, its address and its icon.
+/// shows on a tab: its title and its address.
 /// </summary>
 internal sealed class ShellWindow : Window
 {
@@ -188,12 +188,14 @@ internal sealed class ShellWindow : Window
                 "(Microsoft Edge WebView2 Runtime), and this PC does not have it yet.\n\n" +
                 "It is part of Windows 11 and reaches Windows 10 through Windows Update. " +
                 "Install it from Microsoft, then open Minimal AI again.", "Minimal AI");
+            Hub.Leaving = true;     // nothing was shown, so no remembered window is forgotten
             Close();
             return;
         }
         catch (Exception ex)
         {
             MessageBox.Show(this, "Minimal AI could not start the web engine.\n\n" + ex.Message, "Minimal AI");
+            Hub.Leaving = true;
             Close();
             return;
         }
@@ -311,8 +313,6 @@ internal sealed class ShellWindow : Window
         var core = view.CoreWebView2;
         core.DocumentTitleChanged += (_, _) => { tab.Title = core.DocumentTitle ?? ""; tab.Owner?.Paint(); };
         core.SourceChanged += (_, _) => { tab.Url = core.Source; tab.Owner?.RememberSoon(); };
-        // The site's own icon, as a browser would show it on a tab, goes beside the assistant's name in the list.
-        core.FaviconChanged += (_, _) => { if (!tab.Unlisted) _ = SiteIcons.Learn(tab.Assistant, core, IsDark()); };
         core.NewWindowRequested += (_, e) => tab.Owner?.OnNewWindow(tab, e);
         core.WindowCloseRequested += (_, _) => view.Dispatcher.BeginInvoke(() => tab.Owner?.Shut(tab));
         core.ProcessFailed += (_, e) =>
@@ -636,7 +636,7 @@ internal sealed class ShellWindow : Window
         var here = Current;
         _row.ShowState(Topmost, here != null, here?.Assistant.Usage != null, here?.Assistant.UsageNote ?? "Usage");
         if (_choosing)
-            _chooser.Show(_choices.Select(c => new Choice(NameOf(c.Assistant, c.Account), IsExtra(c), SiteIcons.Of(c.Assistant, _dark))).ToList(), _marked, _armed);
+            _chooser.Show(_choices.Select(c => new Choice(NameOf(c.Assistant, c.Account), IsExtra(c), Marks.Of(c.Assistant.Id), Marks.TintOf(c.Assistant.Id))).ToList(), _marked, _armed);
     }
 
     // ------------------------------------------------------------------ keys
@@ -646,10 +646,11 @@ internal sealed class ShellWindow : Window
     private void OnKey(object sender, KeyEventArgs e)
     {
         Key key = e.Key == Key.System ? e.SystemKey : e.Key;
-        if (Handle(key, Keyboard.Modifiers)) e.Handled = true;
+        if (Handle(key, Keyboard.Modifiers, e.IsRepeat)) e.Handled = true;
     }
 
-    private bool Handle(Key key, ModifierKeys held)
+    // "repeat" is true while a key is being held down: nothing that closes or forgets repeats.
+    private bool Handle(Key key, ModifierKeys held, bool repeat)
     {
         bool ctrl = (held & ModifierKeys.Control) != 0;
         bool shift = (held & ModifierKeys.Shift) != 0;
@@ -676,6 +677,8 @@ internal sealed class ShellWindow : Window
                 case Key.Enter: { int c = _marked; Later(() => Open(c, shift)); return true; }
                 case Key.Escape: Later(() => StopChoosing()); return true;
                 case Key.Delete:
+                    // As with the cross: only an extra account can be forgotten.
+                    if (repeat || _marked < 0 || _marked >= _choices.Count || !IsExtra(_choices[_marked])) return true;
                     if (_armed == _marked) { int c = _marked; Later(() => Forget(c)); }
                     else { _armed = _marked; Paint(); }
                     return true;
@@ -695,7 +698,7 @@ internal sealed class ShellWindow : Window
                 return true;
             case Key.W:
             case Key.F4:
-                if (Current is { } tab) Later(() => Shut(tab));
+                if (!repeat && Current is { } tab) Later(() => Shut(tab));
                 return true;
             case Key.Tab:
                 Later(() => Step(shift ? -1 : 1));

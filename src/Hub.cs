@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -23,6 +24,10 @@ internal static class Hub
 
     private static Task<CoreWebView2Environment>? _engine;
     private static ShellWindow? _last;
+
+    // Windows with tabs that were closed while others stayed open, and when. See Closed.
+    private static readonly List<(SavedWindow Saved, DateTime At)> _shut = new();
+    private static readonly TimeSpan Together = TimeSpan.FromSeconds(10);
 
     /// <summary>One engine for every window. Each account gets its own storage inside it.</summary>
     public static Task<CoreWebView2Environment> Engine()
@@ -57,13 +62,28 @@ internal static class Hub
     {
         Windows.Remove(window);
         if (_last == window) _last = Windows.LastOrDefault();
-        // The last window to close is the one that comes back next time. A window closed while
-        // others stay open is gone, the way a browser window is.
-        if (Windows.Count > 0 && !Leaving)
+        if (Leaving) return;
+
+        if (Windows.Count > 0)
         {
+            // A window closed while others stay open is gone, the way a browser window is.
             Saved.Windows.Remove(saved);
+            if (saved.Tabs.Count > 0) _shut.Add((saved, DateTime.UtcNow));
             Saved.Save();
+            return;
         }
+
+        // The last window has closed, so the app is ending, and that window comes back next time.
+        // Windows closed in the moments before it were closed to quit, not to be forgotten, so
+        // they come back as well. And an empty last window never takes the place of tabs: the
+        // last window that had some returns instead.
+        DateTime now = DateTime.UtcNow;
+        var back = _shut.Where(s => now - s.At < Together).Select(s => s.Saved).ToList();
+        if (back.Count == 0 && saved.Tabs.Count == 0 && _shut.Count > 0) back.Add(_shut[^1].Saved);
+        if (back.Count == 0) return;
+        if (saved.Tabs.Count == 0) Saved.Windows.Remove(saved);
+        Saved.Windows.InsertRange(0, back);
+        Saved.Save();
     }
 
     /// <summary>

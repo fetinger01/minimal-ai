@@ -8,12 +8,15 @@ using System.Windows.Media;
 
 namespace MinimalAi;
 
-/// <summary>One line of the list: an assistant account, with the site's own icon once it is known. Extra accounts can be forgotten.</summary>
-internal readonly record struct Choice(string Name, bool Extra, ImageSource? Icon);
+/// <summary>
+/// One line of the list: an assistant account, with the assistant's small mark and, where the
+/// mark has a colour of its own, that colour. Extra accounts can be forgotten.
+/// </summary>
+internal readonly record struct Choice(string Name, bool Extra, Geometry? Mark, Brush? Tint);
 
 /// <summary>
 /// The small list that drops from the plus: every assistant and account, numbered from 1, each
-/// with its site's own small icon between the number and the name.
+/// with the assistant's own small mark between the number and the name.
 /// It is frosted glass where Windows allows it (the page behind shows through, blurred), with
 /// small rounded corners and a one-pixel edge. A line shows one small mark when pointed at:
 /// a plus to add another account of that assistant, or a cross to forget an extra account.
@@ -27,9 +30,9 @@ internal sealed class Chooser : FrameworkElement
     private const double Inset = 4;         // the marked line's wash stops this far from the sides
     private const double MarkBox = 24;      // the square the plus or cross sits in
     private const double Corner = 4;
-    private const double IconLeft = 32;     // where the site icon starts, after the number
-    private const double IconSize = 14;
-    private const double NameLeft = 54;
+    private const double IconLeft = 32;     // where the mark starts, after the number
+    private const double IconSize = 16;
+    private const double NameLeft = 56;
 
     private IReadOnlyList<Choice> _lines = Array.Empty<Choice>();
     private int _marked = -1, _armed = -1;
@@ -39,7 +42,7 @@ internal sealed class Chooser : FrameworkElement
     private Color _groundColor = Colors.White;
     private Brush _veil = Brushes.White, _touch = Brushes.Transparent, _wash = Brushes.LightGray;
     private Brush _quiet = Brushes.Gray, _plain = Brushes.DimGray, _strong = Brushes.Black;
-    private Brush _faint = Brushes.LightGray;   // the ring that stands in for an icon not seen yet
+    private Brush _faint = Brushes.LightGray;   // the ring that stands in for a mark the app does not have
 
     /// <summary>The pointer moved onto a line.</summary>
     public event Action<int>? Pointed;
@@ -52,8 +55,6 @@ internal sealed class Chooser : FrameworkElement
     {
         Width = BoxWidth;
         Focusable = false;
-        // Site icons arrive larger than they are shown; this keeps them smooth when scaled down.
-        RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
     }
 
     public void SetColors(Color ground, Color quiet, Color plain, Color strong)
@@ -108,7 +109,14 @@ internal sealed class Chooser : FrameworkElement
                 dc.DrawText(number, new Point(14, Ink.Whole(y + (LineHeight - number.Height) / 2 - 0.5, dip)));
             }
             var spot = Ink.Snap(new Rect(IconLeft, y + (LineHeight - IconSize) / 2, IconSize, IconSize), dip);
-            if (_lines[i].Icon is { } icon) dc.DrawImage(icon, spot);
+            if (_lines[i].Mark is { } mark)
+            {
+                // Every mark is drawn on a square of Marks.Size units; fit that square to the spot.
+                double scale = IconSize / Marks.Size;
+                dc.PushTransform(new MatrixTransform(scale, 0, 0, scale, spot.X, spot.Y));
+                dc.DrawGeometry(_lines[i].Tint ?? _strong, null, mark);
+                dc.Pop();
+            }
             else dc.DrawEllipse(null, Ink.Stroke(_faint, 1.2), new Point(spot.X + spot.Width / 2, spot.Y + spot.Height / 2), 3.6, 3.6);
 
             string words = armed ? "Forget " + _lines[i].Name + "?" : _lines[i].Name;

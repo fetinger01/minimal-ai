@@ -4,14 +4,15 @@ A window onto the web assistants you already use, with one row of tabs. No title
 no settings, no account with Minimal. The row ends in four small buttons: reload, always on top,
 usage and new window. Under the row, the window is the assistant's own page.
 
-Version 0.3.1, for Windows 10 and 11. Minimal AI is a working name.
+Version 0.3.2, for Windows 10 and 11. Minimal AI is a working name.
 
-It opens Claude, ChatGPT, Grok and Hark. Each tab is an assistant plus an account, and every
-account keeps its own sign-in, so two accounts of the same assistant stay signed in side by side:
-a personal Claude seat in one tab and a work seat in the next.
+It opens Claude, ChatGPT, Grok, Hark and Perplexity. Each tab is an assistant plus an account,
+and every account keeps its own sign-in, so two accounts of the same assistant stay signed in
+side by side: a personal Claude seat in one tab and a work seat in the next.
 
-Minimal AI is not an assistant. It is not made by, or affiliated with, Anthropic, OpenAI, xAI or
-Hark. You sign in on each assistant's own page, under that assistant's terms.
+Minimal AI is not an assistant. It is not made by, or affiliated with, Anthropic, OpenAI, xAI,
+Hark or Perplexity. Their names and marks belong to them and appear here only to say which
+service a tab opens. You sign in on each assistant's own page, under that assistant's terms.
 
 ## Controls
 
@@ -39,26 +40,26 @@ downloads, the microphone prompt) is the web engine's own and works as it does i
 The list of assistants is frosted glass: the page behind it shows through, blurred. That needs
 Windows 10 version 1803 or later; its corners are rounded on Windows 11.
 
-Each line of the list carries the assistant's own small icon, between the number and the name.
-Minimal AI ships no logos. The icon is the site's own, the one a browser shows on a tab, and it
-appears once that assistant has been opened for the first time. Until then the line shows a small
-ring.
+Each line of the list carries the assistant's own small mark, between the number and the name.
+Minimal AI draws the five marks itself, as plain shapes, so they are sharp at any size.
 
 Rest the pointer on a button and its name appears under it.
 
 ## Usage
 
 The usage button shows nothing of its own. It opens the page where the assistant itself reports
-your usage, in a tab on the same account: Claude's Settings, Usage page, and for ChatGPT the Codex
-usage page (ChatGPT has no page for chat limits). Grok keeps usage inside its Settings with no
-address of its own, and Hark has no usage page, so the button is faint on those tabs. Pressing it
-again on an open usage tab reloads the numbers.
+your usage, in a tab on the same account: Claude's Settings, Usage page, Perplexity's Usage page,
+and for ChatGPT the Codex usage page (ChatGPT has no page for chat limits). Grok keeps usage
+inside its Settings with no address of its own, and Hark has no usage page, so the button is
+faint on those tabs. Pressing it again on an open usage tab reloads the numbers.
 
 ## Windows
 
 There can be several windows. Each has its own tabs and its own always-on-top setting, and all of
 them share the same accounts. A window that is closed while others stay open is gone, the way a
-browser window is; the last window to close is the one that comes back next time.
+browser window is; the last window to close is the one that comes back next time. Windows closed
+within ten seconds before that last one were closed to quit, so they come back too, and an empty
+window never takes the place of one that had tabs.
 
 ## Accounts
 
@@ -75,12 +76,11 @@ Everything is in `%LOCALAPPDATA%\MinimalAI`:
 
 - `session.json`: where each window was, which tabs were open, which accounts exist.
 - `Engine\`: the web engine's storage, one profile per account. Sign-ins live here.
-- `Icons\`: each assistant's site icon, as the web engine handed it over.
 
 Minimal AI makes no network connection of its own. The only traffic is the pages you open. It does
 not read, copy or send cookies, passwords or anything on a page, and it puts no script into any
-page. From a page it takes only what a browser shows on a tab: the title, the address and the
-icon. To remove every trace, delete that folder.
+page. From a page it takes only what a browser shows on a tab: the title and the address. To
+remove every trace, delete that folder.
 
 ## Known limits
 
@@ -126,9 +126,10 @@ ships inside Windows.
 - `src/ShellWindow.cs`: one window: its tabs, the accounts, the keys.
 - `src/TabRow.cs`: the row of tabs and buttons, and how every mark is drawn.
 - `src/Chooser.cs`: the list that drops from the plus, and its frosted glass.
-- `src/SiteIcons.cs`: the assistants' own site icons, kept for the list.
+- `src/Marks.cs`: the small mark drawn beside each assistant's name in the list.
 - `src/Session.cs`: what is remembered between launches.
 
 ## License
 
-MIT, see `LICENSE`. `THIRD-PARTY-NOTICES.md` lists the Microsoft code inside the program.
+MIT, see `LICENSE`. `THIRD-PARTY-NOTICES.md` lists the Microsoft code inside the program and says
+whose the five marks in the list are.
