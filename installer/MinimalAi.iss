@@ -14,8 +14,8 @@
 ;   - uninstalls the program, the shortcut and its uninstall entry, closing the installed copy first if it
 ;     is running; the runtime stays, and so does %LOCALAPPDATA%\MinimalAI, which holds the remembered tabs
 ;     and the sign-ins, until the user deletes that folder
-;   - does not install the Microsoft Edge WebView2 Runtime: it is part of Windows 11 and reaches
-;     Windows 10 through Windows Update, and the app says so in its window where it is missing
+;   - does not install the Microsoft Edge WebView2 Runtime: it is part of Windows 11 and already on
+;     most Windows 10 PCs, and the app says so in its window where it is missing
 ;
 ; Silent install:   MinimalAi-Setup-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 ; Silent uninstall: "%LOCALAPPDATA%\Programs\Minimal AI\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART

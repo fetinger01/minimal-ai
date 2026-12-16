@@ -114,7 +114,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build.ps1 -Arch x64 
 
 Needs the .NET 10 SDK and Inno Setup 6, and writes the installer and the portable zip to
 `dist\release`. Add `-Stage Publish` to get `MinimalAi.exe` alone in `dist\publish\x64`.
-`install.ps1` publishes and installs straight from the source for the current user.
 `scripts\test-install.ps1` installs, opens and uninstalls a built installer, and CI runs it on
 every push. `python make-icon.py` redraws `app.ico`.
 
