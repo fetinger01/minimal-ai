@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>MinimalAi</AssemblyName>
+    <RootNamespace>MinimalAi</RootNamespace>
+    <StartupObject>MinimalAi.Program</StartupObject>
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Version>0.3.0</Version>
+    <Product>Minimal AI</Product>
+    <AssemblyTitle>Minimal AI</AssemblyTitle>
+    <Description>A window onto the web assistants you already use</Description>
+    <Company>Federico Etinger</Company>
+    <Copyright>Copyright (c) 2026 Federico Etinger</Copyright>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+
+    <!-- publish defaults: framework-dependent single exe, precompiled for fast startup -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <!-- WebView2Loader.dll is native; this keeps it inside the one exe instead of beside it -->
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The one package: the bridge to the web engine that ships inside Windows. -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+  </ItemGroup>
+
+</Project>
