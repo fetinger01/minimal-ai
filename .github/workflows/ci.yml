@@ -2,7 +2,7 @@ name: CI
 
 # Builds the x64 and Arm64 releases, portable zips and installers on every push and pull request,
 # then installs the x64 build on a fresh runner, opens its window and uninstalls it again.
-# One more job runs the ties test against the real web engine; it does not fail the run yet.
+# One more job runs the ties test against the real web engine.
 # Nothing is signed or published here; the files are kept for a week for testing.
 
 on:
@@ -71,15 +71,14 @@ jobs:
 
   # Proves, against the real control and the real engine, what src/Ties.cs is for: a page that closes
   # itself must not close the window it was made in, and a page moved to another window must outlive
-  # the first. The test needs the WebView2 Runtime and a desktop where a window can be made, and it is
-  # not known yet that a hosted runner has both, so for now a failure here is shown and does not fail
-  # the run. Its exit codes: 0 pass, 1 a cut page misbehaved, 2 error or timeout, 3 unsure. It gives
-  # up by itself after three minutes. Once it has been green here, take continue-on-error away.
+  # the first. The test needs the WebView2 Runtime and a desktop where a window can be made, and a
+  # hosted runner has both: it passed here on 16 December 2026 with engine 158.0.4370.61. Its exit
+  # codes: 0 pass, 1 a cut page misbehaved, 2 error or timeout, 3 unsure. It gives up by itself
+  # after three minutes.
   ties-test:
     name: Ties test, x64
     runs-on: windows-latest
     timeout-minutes: 15
-    continue-on-error: true
     defaults:
       run:
         shell: pwsh

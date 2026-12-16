@@ -69,6 +69,59 @@ function Show-Log([string] $Path, [int] $Tail = 80) {
     }
 }
 
+# The windows a process shows, front to back: each one's title, and whether another window owns it.
+# The program's own MainWindowTitle is not enough here. A first start drops the list of assistants
+# from the plus, and that list is a window of its own without a title. Where the program was not
+# brought to the front by a person's click, as in this test, Windows gives the list no owner and
+# puts it in front, so MainWindowTitle answers with the list's empty title.
+function Get-ShownWindows([int] $ProcessId) {
+    if (-not ('InstallTestWindows' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+
+public sealed class InstallTestWindow
+{
+    public string Title;
+    public bool Owned;
+}
+
+public static class InstallTestWindows
+{
+    private delegate bool Each(IntPtr window, IntPtr unused);
+
+    [DllImport("user32.dll")] private static extern bool EnumWindows(Each each, IntPtr unused);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr window, uint which);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, StringBuilder text, int room);
+
+    public static InstallTestWindow[] Shown(int processId)
+    {
+        List<InstallTestWindow> found = new List<InstallTestWindow>();
+        EnumWindows(delegate(IntPtr window, IntPtr unused)
+        {
+            uint owner;
+            GetWindowThreadProcessId(window, out owner);
+            if (owner != (uint)processId || !IsWindowVisible(window)) return true;
+            StringBuilder text = new StringBuilder(256);
+            GetWindowText(window, text, text.Capacity);
+            InstallTestWindow one = new InstallTestWindow();
+            one.Title = text.ToString();
+            one.Owned = GetWindow(window, 4) != IntPtr.Zero;   // 4 is GW_OWNER
+            found.Add(one);
+            return true;
+        }, IntPtr.Zero);
+        return found.ToArray();
+    }
+}
+'@
+    }
+    return , [InstallTestWindows]::Shown($ProcessId)
+}
+
 $program = $null
 try {
     Write-Host "Setup: $Setup"
@@ -117,14 +170,17 @@ try {
     # A first start shows one empty window and loads no page, so the test reaches no website.
     if (-not $NoWindow) {
         $program = Start-Process -FilePath $exe -PassThru
-        $title = ''
+        $shown = @()
+        $opened = $false
         for ($i = 0; $i -lt 120 -and -not $program.HasExited; $i++) {
             Start-Sleep -Milliseconds 500
-            $program.Refresh()
-            $title = $program.MainWindowTitle
-            if ($title -eq 'Minimal AI') { break }
+            $shown = Get-ShownWindows $program.Id
+            $opened = @($shown | Where-Object { $_.Title -eq 'Minimal AI' -and -not $_.Owned }).Count -gt 0
+            if ($opened) { break }
         }
-        Check 'The installed program opens its window' ($title -eq 'Minimal AI') "window title '$title', exited: $($program.HasExited)"
+        $program.Refresh()
+        $list = @($shown | ForEach-Object { "'$($_.Title)'$(if ($_.Owned) { ' owned' })" }) -join ', '
+        Check 'The installed program opens its window' $opened "windows shown, front to back: $list; exited: $($program.HasExited)"
         if (-not $program.HasExited) {
             Check 'The program runs from the install folder' ($program.MainModule.FileName -eq $exe) "$($program.MainModule.FileName)"
             Start-Sleep -Seconds 5
