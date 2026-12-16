@@ -141,7 +141,9 @@ internal sealed class TabRow : FrameworkElement
         if (_pin.Contains(p)) return Spot.OnTop;
         if (_usage.Contains(p)) return Spot.Usage;
         if (_window.Contains(p)) return Spot.Window;
-        if (_close.Contains(p)) return Spot.Close;
+        // Close reaches to the end of the row, so the very corner of the screen presses it when
+        // the window is maximized.
+        if (!_close.IsEmpty && p.X >= _close.X && p.Y >= _close.Top && p.Y <= _close.Bottom) return Spot.Close;
         if (_plus.Contains(p)) return Spot.Plus;
         for (int i = 0; i < _tabs.Count; i++)
         {

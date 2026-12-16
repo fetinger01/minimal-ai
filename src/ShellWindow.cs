@@ -262,10 +262,11 @@ internal sealed class ShellWindow : Window
         _rememberSoon.Stop();
         HideList();
         _row.HideHint();
+        bool open = _tabs.Any(Worth);
         foreach (var t in _tabs.ToList()) Discard(t);
         _tabs.Clear();
         _current = -1;
-        Hub.Closed(this, _mine);
+        Hub.Closed(this, _mine, open);
     }
 
     /// <summary>Bring this window to the front.</summary>
@@ -388,6 +389,9 @@ internal sealed class ShellWindow : Window
         DateTime now = DateTime.UtcNow;
         if (_justShut.Count > 0 && now - _justShut[^1].At > Together) _justShut.Clear();
         if (Worth(tab)) _justShut.Add((Saved(tab), index, now));
+        // The page in front holds the keyboard. Take it back before the page goes, or the
+        // keyboard can go with it and the window stops hearing keys until it is clicked.
+        if (index == _current && IsActive) TakeKeys();
         _tabs.RemoveAt(index);
         Discard(tab);
 
@@ -396,12 +400,32 @@ internal sealed class ShellWindow : Window
             _current = -1;
             // An emptied window closes, unless it is the only one: then it offers the list again.
             if (Hub.Windows.Count > 1) { Paint(); Later(Close); }
-            else Choose();
+            else { Choose(); TakeKeysSoon(); }
         }
         else if (index < _current) { _current--; Paint(); }
         else if (index == _current) Bring(Math.Min(index, _tabs.Count - 1));
         else Paint();
         RememberSoon();
+    }
+
+    // Give the keyboard to the row, which hears every shortcut.
+    private void TakeKeys()
+    {
+        if (_hwnd != IntPtr.Zero) SetFocus(_hwnd);
+        _row.Focus();
+    }
+
+    // The engine lets go of a closed page a moment after it is asked to. Once it has, make sure
+    // an empty window still holds the keyboard, as long as it is the window in use.
+    private void TakeKeysSoon()
+    {
+        var soon = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        soon.Tick += (_, _) =>
+        {
+            soon.Stop();
+            if (IsActive && _tabs.Count == 0) TakeKeys();
+        };
+        soon.Start();
     }
 
     private void Discard(Tab tab)
@@ -499,7 +523,12 @@ internal sealed class ShellWindow : Window
     public void ShutAccount(Assistant assistant, int account)
     {
         foreach (var t in _tabs.Where(t => t.Assistant == assistant && t.Account == account).ToList()) Shut(t);
+        DropFromRun(assistant, account);
     }
+
+    // A forgotten account's tabs are not kept for a comeback.
+    private void DropFromRun(Assistant assistant, int account) =>
+        _justShut.RemoveAll(s => s.Tab.Assistant == assistant.Id && s.Tab.Account == account);
 
     /// <summary>Draw the row again, after something outside this window changed what it should say.</summary>
     public void Repaint() => Paint();
@@ -521,8 +550,7 @@ internal sealed class ShellWindow : Window
         _drop.VerticalOffset = TabRow.RowHeight + 3;
         _drop.IsOpen = true;
         // Take the keyboard back from the page, so the number keys reach the list and not the chat box.
-        if (_hwnd != IntPtr.Zero) SetFocus(_hwnd);
-        _row.Focus();
+        TakeKeys();
     }
 
     private void StopChoosing(bool returnKeyboard = true)
@@ -613,6 +641,8 @@ internal sealed class ShellWindow : Window
         foreach (var t in mine) { _tabs.Remove(t); Discard(t); }
         Discard(holder);
         Hub.Saved.RemoveAccount(assistant, account);
+        DropFromRun(assistant, account);
+        Hub.Forgot(assistant, account);
 
         _current = keep != null && _tabs.Contains(keep) ? _tabs.IndexOf(keep) : Math.Min(_current, _tabs.Count - 1);
         if (_current >= 0) Bring(_current);

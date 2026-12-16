@@ -32,7 +32,7 @@ service a tab opens. You sign in on each assistant's own page, under that assist
 | Resize | drag any edge or corner |
 | Maximize / restore | double-click an empty part of the row, `Win`+arrows |
 | Minimize, window menu | right-click an empty part of the row, `Alt+Space`, `Win`+`Down` |
-| Close | the `×` at the far right of the row, or `Alt+F4`. The window and its tabs come back next time |
+| Close | the `×` at the far right of the row, or `Alt+F4`. The last window to close comes back next time, with its tabs |
 
 Everything inside a tab (scrolling, zoom, find, copy, the right-click menu with back and forward,
 downloads, the microphone prompt) is the web engine's own and works as it does in Microsoft Edge.
@@ -59,8 +59,9 @@ There can be several windows. Each has its own tabs and its own always-on-top se
 them share the same accounts. A window that is closed while others stay open is gone, the way a
 browser window is; the last window to close is the one that comes back next time. Windows closed
 within ten seconds before that last one were closed to quit, so they come back too, and an empty
-window never takes the place of one that had tabs. The same goes for tabs: the ones closed in the
-ten seconds before their window closes come back with it.
+window never takes the place of one that closed with tabs open. The same goes for tabs: when a
+window closes with no tab left open, within ten seconds of the last one closing, the tabs closed
+in that run come back with it. Tabs of an account that was forgotten never come back.
 
 ## Accounts
 

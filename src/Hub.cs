@@ -25,8 +25,9 @@ internal static class Hub
     private static Task<CoreWebView2Environment>? _engine;
     private static ShellWindow? _last;
 
-    // Windows with tabs that were closed while others stayed open, and when. See Closed.
-    private static readonly List<(SavedWindow Saved, DateTime At)> _shut = new();
+    // Windows with tabs that were closed while others stayed open, when, and whether tabs were
+    // still open in them then (and not only ones closed a moment before). See Closed.
+    private static readonly List<(SavedWindow Saved, DateTime At, bool Open)> _shut = new();
     private static readonly TimeSpan Together = TimeSpan.FromSeconds(10);
 
     /// <summary>One engine for every window. Each account gets its own storage inside it.</summary>
@@ -58,7 +59,8 @@ internal static class Hub
 
     public static void Activated(ShellWindow window) => _last = window;
 
-    public static void Closed(ShellWindow window, SavedWindow saved)
+    /// <summary>A window has closed. "open" says whether it still had tabs open when it did.</summary>
+    public static void Closed(ShellWindow window, SavedWindow saved, bool open)
     {
         Windows.Remove(window);
         if (_last == window) _last = Windows.LastOrDefault();
@@ -68,7 +70,7 @@ internal static class Hub
         {
             // A window closed while others stay open is gone, the way a browser window is.
             Saved.Windows.Remove(saved);
-            if (saved.Tabs.Count > 0) _shut.Add((saved, DateTime.UtcNow));
+            if (saved.Tabs.Count > 0) _shut.Add((saved, DateTime.UtcNow, open));
             Saved.Save();
             return;
         }
@@ -76,14 +78,25 @@ internal static class Hub
         // The last window has closed, so the app is ending, and that window comes back next time.
         // Windows closed in the moments before it were closed to quit, not to be forgotten, so
         // they come back as well. And an empty last window never takes the place of tabs: the
-        // last window that had some returns instead.
+        // last window that closed with tabs open returns instead, however long ago that was. One
+        // that was emptied tab by tab does not: those tabs were closed on purpose.
         DateTime now = DateTime.UtcNow;
-        var back = _shut.Where(s => now - s.At < Together).Select(s => s.Saved).ToList();
-        if (back.Count == 0 && saved.Tabs.Count == 0 && _shut.Count > 0) back.Add(_shut[^1].Saved);
+        var back = _shut.Where(s => now - s.At < Together && s.Saved.Tabs.Count > 0).Select(s => s.Saved).ToList();
+        if (back.Count == 0 && saved.Tabs.Count == 0)
+        {
+            int last = _shut.FindLastIndex(s => s.Open && s.Saved.Tabs.Count > 0);
+            if (last >= 0) back.Add(_shut[last].Saved);
+        }
         if (back.Count == 0) return;
         if (saved.Tabs.Count == 0) Saved.Windows.Remove(saved);
         Saved.Windows.InsertRange(0, back);
         Saved.Save();
+    }
+
+    /// <summary>An account was forgotten: no closed window brings one of its tabs back.</summary>
+    public static void Forgot(Assistant assistant, int account)
+    {
+        foreach (var s in _shut) s.Saved.Tabs.RemoveAll(t => t.Assistant == assistant.Id && t.Account == account);
     }
 
     /// <summary>
