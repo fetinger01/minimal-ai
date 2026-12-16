@@ -188,19 +188,36 @@ internal sealed class ShellWindow : Window
         }
         catch (WebView2RuntimeNotFoundException)
         {
-            MessageBox.Show(this,
+            // Every remembered window gets here; one of them says so, the rest close quietly.
+            // Nothing was shown, so no remembered window is forgotten.
+            if (Hub.Leaving) { Close(); return; }
+            Hub.Leaving = true;
+            // Microsoft's page for people who need the engine. It opens in the PC's own browser,
+            // and only on a yes.
+            const string page = "https://developer.microsoft.com/microsoft-edge/webview2/consumer/";
+            var answer = MessageBox.Show(this,
                 "Minimal AI shows each assistant with the web engine built into Windows " +
                 "(Microsoft Edge WebView2 Runtime), and this PC does not have it yet.\n\n" +
-                "It is part of Windows 11 and reaches Windows 10 through Windows Update. " +
-                "Install it from Microsoft, then open Minimal AI again.", "Minimal AI");
-            Hub.Leaving = true;     // nothing was shown, so no remembered window is forgotten
+                "It is part of Windows 11 and already on most Windows 10 PCs. " +
+                "Microsoft offers it at\n" + page + "\n\n" +
+                "Open that page now? Once it is installed, open Minimal AI again.",
+                "Minimal AI", MessageBoxButton.YesNo);
+            if (answer == MessageBoxResult.Yes)
+            {
+                try
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(page) { UseShellExecute = true });
+                }
+                catch (Exception) { }
+            }
             Close();
             return;
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, "Minimal AI could not start the web engine.\n\n" + ex.Message, "Minimal AI");
+            if (Hub.Leaving) { Close(); return; }
             Hub.Leaving = true;
+            MessageBox.Show(this, "Minimal AI could not start the web engine.\n\n" + ex.Message, "Minimal AI");
             Close();
             return;
         }
@@ -328,6 +345,8 @@ internal sealed class ShellWindow : Window
         }
         if (tab.View != view) return;
 
+        // From here on the app decides what closes: see Ties.
+        Ties.Cut(view);
         var core = view.CoreWebView2;
         core.DocumentTitleChanged += (_, _) => { tab.Title = core.DocumentTitle ?? ""; tab.Owner?.Paint(); };
         core.SourceChanged += (_, _) => { tab.Url = core.Source; tab.Owner?.RememberSoon(); };
@@ -399,8 +418,11 @@ internal sealed class ShellWindow : Window
         {
             _current = -1;
             // An emptied window closes, unless it is the only one: then it offers the list again.
+            // (Not while another program is in front, when the last page closed itself: the list
+            // would open over that program.)
             if (Hub.Windows.Count > 1) { Paint(); Later(Close); }
-            else { Choose(); TakeKeysSoon(); }
+            else if (IsActive) { Choose(); TakeKeysSoon(); }
+            else Paint();
         }
         else if (index < _current) { _current--; Paint(); }
         else if (index == _current) Bring(Math.Min(index, _tabs.Count - 1));

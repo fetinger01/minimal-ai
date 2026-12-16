@@ -14,7 +14,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <InvariantGlobalization>true</InvariantGlobalization>
-    <Version>0.3.3</Version>
+    <Version>0.3.4</Version>
     <Product>Minimal AI</Product>
     <AssemblyTitle>Minimal AI</AssemblyTitle>
     <Description>A window onto the web assistants you already use</Description>
@@ -31,6 +31,8 @@
     <PublishReadyToRun>true</PublishReadyToRun>
     <DebugType>none</DebugType>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- tests\ holds programs of its own; none of it is part of the app -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**</DefaultItemExcludes>
     <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
   </PropertyGroup>
 
@@ -38,5 +40,13 @@
     <!-- The one package: the bridge to the web engine that ships inside Windows. -->
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
   </ItemGroup>
+
+  <!-- The package also hands over its control for Windows Forms, which nothing here uses.
+       It is left out, so the exe carries only what runs. -->
+  <Target Name="LeaveOutWindowsFormsControl" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Reference.Filename)' == 'Microsoft.Web.WebView2.WinForms'" />
+    </ItemGroup>
+  </Target>
 
 </Project>

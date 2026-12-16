@@ -4,7 +4,7 @@ A window onto the web assistants you already use, with one row of tabs. No title
 no settings, no account with Minimal. The row ends in five small buttons: reload, always on top,
 usage, new window and close. Under the row, the window is the assistant's own page.
 
-Version 0.3.3, for Windows 10 and 11. Minimal AI is a working name.
+Version 0.3.4, for Windows 10 and 11. Minimal AI is a working name.
 
 It opens Claude, ChatGPT, Grok, Hark and Perplexity. Each tab is an assistant plus an account,
 and every account keeps its own sign-in, so two accounts of the same assistant stay signed in
@@ -74,15 +74,31 @@ account itself.
 
 ## What it keeps, and where
 
-Everything is in `%LOCALAPPDATA%\MinimalAI`:
+Everything of yours is in `%LOCALAPPDATA%\MinimalAI`:
 
 - `session.json`: where each window was, which tabs were open, which accounts exist.
 - `Engine\`: the web engine's storage, one profile per account. Sign-ins live here.
 
-Minimal AI makes no network connection of its own. The only traffic is the pages you open. It does
-not read, copy or send cookies, passwords or anything on a page, and it puts no script into any
-page. From a page it takes only what a browser shows on a tab: the title and the address. To
-remove every trace, delete that folder.
+Minimal AI makes no network connection of its own, and it does not read, copy or send cookies,
+passwords or anything on a page. It puts no script into any page. From a page it takes only what a
+browser shows on a tab: the title and the address. To remove every trace of your use, delete that
+folder.
+
+The traffic is the pages you open, and what Microsoft's web engine sends by itself:
+
+- Minimal AI includes Microsoft Defender SmartScreen, which is part of the engine and is left on.
+  To warn about unsafe sites it collects and sends your information to Microsoft, as the
+  [Microsoft Privacy Statement](https://aka.ms/privacy) describes.
+- The engine sends Microsoft the diagnostic data it requires, and the optional kind when Windows
+  allows it (Settings, Privacy & security, Diagnostics & feedback).
+- Crash reports of the engine are not sent: Minimal AI tells the engine to keep them on this PC.
+
+Microsoft's own account of this is
+[Data and privacy in WebView2](https://learn.microsoft.com/microsoft-edge/webview2/concepts/data-privacy).
+
+One file lives elsewhere. `MinimalAi.exe` carries the engine's small loader, `WebView2Loader.dll`,
+and .NET unpacks it into a folder under `%TEMP%\.net` when the program starts. It is Microsoft's
+code and holds nothing of yours, and it can be deleted while Minimal AI is closed.
 
 ## Known limits
 
@@ -101,7 +117,7 @@ downloads Microsoft's installer for it and runs it. The portable zips hold `Mini
 two license texts.
 
 The pages are drawn by the Microsoft Edge WebView2 Runtime, which is part of Windows 11 and
-reaches Windows 10 through Windows Update.
+already on most Windows 10 PCs.
 
 Uninstalling removes the program. The remembered tabs and the sign-ins stay in
 `%LOCALAPPDATA%\MinimalAI` until you delete that folder.
@@ -119,7 +135,7 @@ every push. `python make-icon.py` redraws `app.ico`.
 
 ## How it is made
 
-Eight small C# files and one package, `Microsoft.Web.WebView2`, the bridge to the web engine that
+Nine small C# files and one package, `Microsoft.Web.WebView2`, the bridge to the web engine that
 ships inside Windows.
 
 - `src/Program.cs`: starts the app once.
@@ -130,6 +146,9 @@ ships inside Windows.
 - `src/Chooser.cs`: the list that drops from the plus, and its frosted glass.
 - `src/Marks.cs`: the small mark drawn beside each assistant's name in the list.
 - `src/Session.cs`: what is remembered between launches.
+- `src/Ties.cs`: cuts the two ties between a page and the window it was made in, so that a page
+  that closes itself, or the closing of its first window, does not take a window or a tab with it.
+  `tests/ties/` is a small Windows program that proves it against the real engine.
 
 ## License
 

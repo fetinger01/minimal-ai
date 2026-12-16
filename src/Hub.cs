@@ -36,7 +36,10 @@ internal static class Hub
         if (_engine == null)
         {
             Directory.CreateDirectory(Session.Folder);
-            _engine = CoreWebView2Environment.CreateAsync(null, Path.Combine(Session.Folder, "Engine"));
+            // As it comes, the engine sends Microsoft a report when one of its processes crashes.
+            // This keeps those reports on this PC, inside the Engine folder.
+            var options = new CoreWebView2EnvironmentOptions { IsCustomCrashReportingEnabled = true };
+            _engine = CoreWebView2Environment.CreateAsync(null, Path.Combine(Session.Folder, "Engine"), options);
         }
         return _engine;
     }
