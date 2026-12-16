@@ -14,7 +14,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <InvariantGlobalization>true</InvariantGlobalization>
-    <Version>0.3.2</Version>
+    <Version>0.3.3</Version>
     <Product>Minimal AI</Product>
     <AssemblyTitle>Minimal AI</AssemblyTitle>
     <Description>A window onto the web assistants you already use</Description>

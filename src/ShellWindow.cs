@@ -35,7 +35,7 @@ internal sealed class Tab
 }
 
 /// <summary>
-/// One window: no title bar, one row of tabs with four small buttons at its end, and under it
+/// One window: no title bar, one row of tabs with five small buttons at its end, and under it
 /// the assistant's own page, drawn by the web engine that ships inside Windows. There can be
 /// several windows; a tab pulled out of the row becomes a new one.
 ///
@@ -59,6 +59,10 @@ internal sealed class ShellWindow : Window
     private readonly Chooser _chooser = new();
     private readonly Popup _drop;
     private readonly DispatcherTimer _rememberSoon;
+
+    // Tabs closed a moment ago, oldest first, each with the place it had in the row. See Remember.
+    private readonly List<(SavedTab Tab, int Place, DateTime At)> _justShut = new();
+    private static readonly TimeSpan Together = TimeSpan.FromSeconds(10);
 
     private readonly Point? _placeAt;       // where a window made from a pulled-out tab starts, in screen pixels
     private bool _follow;                   // such a window then follows the mouse until the button is let go
@@ -118,6 +122,7 @@ internal sealed class ShellWindow : Window
         _row.OnTopAsked += () => SetOnTop(!Topmost);
         _row.UsageAsked += ShowUsage;
         _row.WindowAsked += () => Later(() => Hub.NewWindow(this));
+        _row.CloseAsked += () => Later(Close);
         _chooser.Pointed += Mark;
         _chooser.Picked += Open;
         _chooser.MarkPicked += OnMark;
@@ -134,7 +139,7 @@ internal sealed class ShellWindow : Window
         PreviewKeyDown += OnKey;
         Loaded += async (_, _) => await Begin();
         ContentRendered += (_, _) => Follow();
-        Closing += (_, _) => Remember();
+        Closing += (_, _) => Remember(closing: true);
         Closed += (_, _) => Leave();
         Activated += (_, _) => { Hub.Activated(this); if (IsDark() != _dark) ApplyColors(); };
         Hub.Opened(this);
@@ -218,7 +223,7 @@ internal sealed class ShellWindow : Window
         _rememberSoon.Start();
     }
 
-    private void Remember()
+    private void Remember(bool closing = false)
     {
         if (!_started) return;
 
@@ -228,16 +233,28 @@ internal sealed class ShellWindow : Window
         _mine.OnTop = Topmost;
 
         // A page that an assistant opened is only worth reopening if it is one of that assistant's own.
-        var kept = _tabs.Where(t => !t.Opened || t.Assistant.Owns(t.Url)).ToList();
-        _mine.Tabs = kept.Select(t => new SavedTab
+        var kept = _tabs.Where(Worth).ToList();
+        var saved = kept.Select(Saved).ToList();
+        // A window closed right after its last tabs comes back with them: they were closed to
+        // quit, not to be forgotten. Each goes back to the place it had, newest closed first.
+        if (closing && saved.Count == 0 && _justShut.Count > 0 && DateTime.UtcNow - _justShut[^1].At < Together)
         {
-            Assistant = t.Assistant.Id,
-            Account = t.Account,
-            Url = t.Assistant.Owns(t.Url) ? t.Url : null,
-        }).ToList();
+            for (int i = _justShut.Count - 1; i >= 0; i--)
+                saved.Insert(Math.Clamp(_justShut[i].Place, 0, saved.Count), _justShut[i].Tab);
+        }
+        _mine.Tabs = saved;
         _mine.Selected = Math.Max(0, kept.IndexOf(Current!));
         Hub.Saved.Save();
     }
+
+    private static bool Worth(Tab t) => !t.Unlisted && (!t.Opened || t.Assistant.Owns(t.Url));
+
+    private static SavedTab Saved(Tab t) => new()
+    {
+        Assistant = t.Assistant.Id,
+        Account = t.Account,
+        Url = t.Assistant.Owns(t.Url) ? t.Url : null,
+    };
 
     // The window has closed: let go of its pages and tell the others.
     private void Leave()
@@ -367,6 +384,10 @@ internal sealed class ShellWindow : Window
     {
         int index = _tabs.IndexOf(tab);
         if (index < 0) return;
+        // Kept for a moment, in case the window is closed next. A pause ends the run.
+        DateTime now = DateTime.UtcNow;
+        if (_justShut.Count > 0 && now - _justShut[^1].At > Together) _justShut.Clear();
+        if (Worth(tab)) _justShut.Add((Saved(tab), index, now));
         _tabs.RemoveAt(index);
         Discard(tab);
 

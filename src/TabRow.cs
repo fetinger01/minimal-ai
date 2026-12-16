@@ -11,8 +11,8 @@ namespace MinimalAi;
 
 /// <summary>
 /// The one row at the top of the window. On the left, the open tabs, each with a small cross to
-/// close it, and a plus that opens the list of assistants. On the right, four small buttons:
-/// reload, always on top, usage and new window. Empty parts of the row move the window, the way
+/// close it, and a plus that opens the list of assistants. On the right, five small buttons:
+/// reload, always on top, usage, new window and close. Empty parts of the row move the window, the way
 /// a title bar would. A tab pulled down or up out of the row becomes a window of its own.
 /// </summary>
 internal sealed class TabRow : FrameworkElement
@@ -30,12 +30,12 @@ internal sealed class TabRow : FrameworkElement
     private const double PullAway = 18;     // how far a pressed tab is dragged up or down before it leaves the row
     private const double TouchHeight = 22;  // the rounded patch behind whatever the pointer is on
 
-    private enum Spot { None, Tab, Cross, Plus, Reload, OnTop, Usage, Window }
+    private enum Spot { None, Tab, Cross, Plus, Reload, OnTop, Usage, Window, Close }
 
     private readonly List<Rect> _tabs = new();
     private readonly List<Rect> _crosses = new();
     private Rect _plus = Rect.Empty;
-    private Rect _reload = Rect.Empty, _pin = Rect.Empty, _usage = Rect.Empty, _window = Rect.Empty;
+    private Rect _reload = Rect.Empty, _pin = Rect.Empty, _usage = Rect.Empty, _window = Rect.Empty, _close = Rect.Empty;
 
     private IReadOnlyList<string> _labels = Array.Empty<string>();
     private int _current = -1;
@@ -68,6 +68,8 @@ internal sealed class TabRow : FrameworkElement
     public event Action? OnTopAsked;
     public event Action? UsageAsked;
     public event Action? WindowAsked;
+    /// <summary>The cross at the far right was clicked: close this window.</summary>
+    public event Action? CloseAsked;
 
     public TabRow()
     {
@@ -139,6 +141,7 @@ internal sealed class TabRow : FrameworkElement
         if (_pin.Contains(p)) return Spot.OnTop;
         if (_usage.Contains(p)) return Spot.Usage;
         if (_window.Contains(p)) return Spot.Window;
+        if (_close.Contains(p)) return Spot.Close;
         if (_plus.Contains(p)) return Spot.Plus;
         for (int i = 0; i < _tabs.Count; i++)
         {
@@ -159,11 +162,12 @@ internal sealed class TabRow : FrameworkElement
         if (_topEdge != null && width > 0) dc.DrawRectangle(_topEdge, null, Ink.Snap(new Rect(0, 0, width, 1 / dip), dip));
         _tabs.Clear();
         _crosses.Clear();
-        _plus = _reload = _pin = _usage = _window = Rect.Empty;
+        _plus = _reload = _pin = _usage = _window = _close = Rect.Empty;
         if (width <= 0) return;
 
-        // The four buttons sit at the right end, in this order.
-        double buttons = 4 * ButtonWidth + EndPad;
+        // The five buttons sit at the right end, in this order. Close is last, where a window's
+        // close button is expected.
+        double buttons = 5 * ButtonWidth + EndPad;
         if (width >= buttons + PlusWidth)
         {
             double x = width - buttons;
@@ -171,6 +175,7 @@ internal sealed class TabRow : FrameworkElement
             _pin = new Rect(x + ButtonWidth, 0, ButtonWidth, height);
             _usage = new Rect(x + 2 * ButtonWidth, 0, ButtonWidth, height);
             _window = new Rect(x + 3 * ButtonWidth, 0, ButtonWidth, height);
+            _close = new Rect(x + 4 * ButtonWidth, 0, ButtonWidth, height);
         }
         else buttons = 0;
 
@@ -224,6 +229,9 @@ internal sealed class TabRow : FrameworkElement
 
         Touch(dc, _window, Spot.Window);
         Ink.NewWindow(dc, _window, _over == Spot.Window ? _strong : _plain, dip);
+
+        Touch(dc, _close, Spot.Close);
+        Ink.Cross(dc, _close, 4.4, _over == Spot.Close ? _strong : _plain, dip);
     }
 
     protected override void OnRenderSizeChanged(SizeChangedInfo info)
@@ -273,7 +281,7 @@ internal sealed class TabRow : FrameworkElement
         _over = spot; _overTab = tab;
         InvalidateVisual();
         HideHint();
-        if (spot is Spot.Reload or Spot.OnTop or Spot.Usage or Spot.Window) _hintSoon.Start();
+        if (spot is Spot.Reload or Spot.OnTop or Spot.Usage or Spot.Window or Spot.Close) _hintSoon.Start();
     }
 
     private void ShowHint()
@@ -286,6 +294,7 @@ internal sealed class TabRow : FrameworkElement
             case Spot.OnTop: cell = _pin; words = _onTop ? "Always on top: on" : "Always on top"; break;
             case Spot.Usage: cell = _usage; words = _usageNote; break;
             case Spot.Window: cell = _window; words = "New window"; break;
+            case Spot.Close: cell = _close; words = "Close"; break;
             default: return;
         }
         if (cell.IsEmpty || !IsMouseOver) return;
@@ -324,6 +333,7 @@ internal sealed class TabRow : FrameworkElement
             case Spot.OnTop: OnTopAsked?.Invoke(); break;
             case Spot.Usage: UsageAsked?.Invoke(); break;
             case Spot.Window: WindowAsked?.Invoke(); break;
+            case Spot.Close: CloseAsked?.Invoke(); break;
             case Spot.Tab:
                 TabChosen?.Invoke(tab);
                 // Keep hold of the tab while the button is down, in case it is dragged out of the row.

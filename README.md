@@ -1,10 +1,10 @@
 # Minimal AI
 
 A window onto the web assistants you already use, with one row of tabs. No title bar, no menus,
-no settings, no account with Minimal. The row ends in four small buttons: reload, always on top,
-usage and new window. Under the row, the window is the assistant's own page.
+no settings, no account with Minimal. The row ends in five small buttons: reload, always on top,
+usage, new window and close. Under the row, the window is the assistant's own page.
 
-Version 0.3.2, for Windows 10 and 11. Minimal AI is a working name.
+Version 0.3.3, for Windows 10 and 11. Minimal AI is a working name.
 
 It opens Claude, ChatGPT, Grok, Hark and Perplexity. Each tab is an assistant plus an account,
 and every account keeps its own sign-in, so two accounts of the same assistant stay signed in
@@ -23,7 +23,7 @@ service a tab opens. You sign in on each assistant's own page, under that assist
 | Forget an account | click the small `×` at the end of its line twice, or `Delete` twice |
 | Switch tab | click it, turn the mouse wheel over the row, `Ctrl+Tab` / `Ctrl+Shift+Tab`, `Ctrl+1` to `Ctrl+8`, `Ctrl+9` for the last |
 | Close tab | the `×` on the tab, `Ctrl+W`, or middle-click. Closing a window's last tab closes the window, unless it is the only window |
-| New window | the last button in the row, or `Ctrl+N` |
+| New window | the button before the close mark, or `Ctrl+N` |
 | Tab into its own window | drag the tab down or up out of the row. It keeps its page as it is and follows the mouse until you let go |
 | Reload | the first button, `Ctrl+R` or `F5` |
 | Always on top | the pin button (filled when on), or "Always on top" in the window menu |
@@ -32,7 +32,7 @@ service a tab opens. You sign in on each assistant's own page, under that assist
 | Resize | drag any edge or corner |
 | Maximize / restore | double-click an empty part of the row, `Win`+arrows |
 | Minimize, window menu | right-click an empty part of the row, `Alt+Space`, `Win`+`Down` |
-| Close | `Alt+F4` |
+| Close | the `×` at the far right of the row, or `Alt+F4`. The window and its tabs come back next time |
 
 Everything inside a tab (scrolling, zoom, find, copy, the right-click menu with back and forward,
 downloads, the microphone prompt) is the web engine's own and works as it does in Microsoft Edge.
@@ -59,7 +59,8 @@ There can be several windows. Each has its own tabs and its own always-on-top se
 them share the same accounts. A window that is closed while others stay open is gone, the way a
 browser window is; the last window to close is the one that comes back next time. Windows closed
 within ten seconds before that last one were closed to quit, so they come back too, and an empty
-window never takes the place of one that had tabs.
+window never takes the place of one that had tabs. The same goes for tabs: the ones closed in the
+ten seconds before their window closes come back with it.
 
 ## Accounts
 
