@@ -42,7 +42,8 @@ internal sealed class Tab
 /// Each tab is an assistant plus an account. Every account has its own storage for cookies and
 /// sign-ins inside the engine (a WebView2 profile), so two accounts of the same assistant stay
 /// signed in side by side. The app never reads, copies or sends what is in that storage, and it
-/// never touches the page: no scripts go in and nothing comes out.
+/// never touches the page: no scripts go in, and all it takes from a page is what a browser
+/// shows on a tab: its title, its address and its icon.
 /// </summary>
 internal sealed class ShellWindow : Window
 {
@@ -310,6 +311,8 @@ internal sealed class ShellWindow : Window
         var core = view.CoreWebView2;
         core.DocumentTitleChanged += (_, _) => { tab.Title = core.DocumentTitle ?? ""; tab.Owner?.Paint(); };
         core.SourceChanged += (_, _) => { tab.Url = core.Source; tab.Owner?.RememberSoon(); };
+        // The site's own icon, as a browser would show it on a tab, goes beside the assistant's name in the list.
+        core.FaviconChanged += (_, _) => { if (!tab.Unlisted) _ = SiteIcons.Learn(tab.Assistant, core, IsDark()); };
         core.NewWindowRequested += (_, e) => tab.Owner?.OnNewWindow(tab, e);
         core.WindowCloseRequested += (_, _) => view.Dispatcher.BeginInvoke(() => tab.Owner?.Shut(tab));
         core.ProcessFailed += (_, e) =>
@@ -633,7 +636,7 @@ internal sealed class ShellWindow : Window
         var here = Current;
         _row.ShowState(Topmost, here != null, here?.Assistant.Usage != null, here?.Assistant.UsageNote ?? "Usage");
         if (_choosing)
-            _chooser.Show(_choices.Select(c => new Choice(NameOf(c.Assistant, c.Account), IsExtra(c))).ToList(), _marked, _armed);
+            _chooser.Show(_choices.Select(c => new Choice(NameOf(c.Assistant, c.Account), IsExtra(c), SiteIcons.Of(c.Assistant, _dark))).ToList(), _marked, _armed);
     }
 
     // ------------------------------------------------------------------ keys

@@ -8,24 +8,28 @@ using System.Windows.Media;
 
 namespace MinimalAi;
 
-/// <summary>One line of the list: an assistant account. Extra accounts can be forgotten.</summary>
-internal readonly record struct Choice(string Name, bool Extra);
+/// <summary>One line of the list: an assistant account, with the site's own icon once it is known. Extra accounts can be forgotten.</summary>
+internal readonly record struct Choice(string Name, bool Extra, ImageSource? Icon);
 
 /// <summary>
-/// The small list that drops from the plus: every assistant and account, numbered from 1.
+/// The small list that drops from the plus: every assistant and account, numbered from 1, each
+/// with its site's own small icon between the number and the name.
 /// It is frosted glass where Windows allows it (the page behind shows through, blurred), with
 /// small rounded corners and a one-pixel edge. A line shows one small mark when pointed at:
 /// a plus to add another account of that assistant, or a cross to forget an extra account.
 /// </summary>
 internal sealed class Chooser : FrameworkElement
 {
-    public const double BoxWidth = 216;
+    public const double BoxWidth = 236;
 
     private const double LineHeight = 28;
     private const double Edge = 5;          // space above the first line and below the last
     private const double Inset = 4;         // the marked line's wash stops this far from the sides
     private const double MarkBox = 24;      // the square the plus or cross sits in
     private const double Corner = 4;
+    private const double IconLeft = 32;     // where the site icon starts, after the number
+    private const double IconSize = 14;
+    private const double NameLeft = 54;
 
     private IReadOnlyList<Choice> _lines = Array.Empty<Choice>();
     private int _marked = -1, _armed = -1;
@@ -35,6 +39,7 @@ internal sealed class Chooser : FrameworkElement
     private Color _groundColor = Colors.White;
     private Brush _veil = Brushes.White, _touch = Brushes.Transparent, _wash = Brushes.LightGray;
     private Brush _quiet = Brushes.Gray, _plain = Brushes.DimGray, _strong = Brushes.Black;
+    private Brush _faint = Brushes.LightGray;   // the ring that stands in for an icon not seen yet
 
     /// <summary>The pointer moved onto a line.</summary>
     public event Action<int>? Pointed;
@@ -47,6 +52,8 @@ internal sealed class Chooser : FrameworkElement
     {
         Width = BoxWidth;
         Focusable = false;
+        // Site icons arrive larger than they are shown; this keeps them smooth when scaled down.
+        RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
     }
 
     public void SetColors(Color ground, Color quiet, Color plain, Color strong)
@@ -57,6 +64,7 @@ internal sealed class Chooser : FrameworkElement
         _wash = Ink.Brush(Color.FromArgb(0x24, strong.R, strong.G, strong.B));
         // The list can hang over any page, bright or dark, so its ink is a step stronger than the row's.
         _quiet = Ink.Brush(Ink.Between(quiet, plain, 0.6)); _plain = Ink.Brush(Ink.Between(plain, strong, 0.5)); _strong = Ink.Brush(strong);
+        _faint = Ink.Brush(Color.FromArgb(0x80, quiet.R, quiet.G, quiet.B));
         InvalidateVisual();
     }
 
@@ -99,9 +107,13 @@ internal sealed class Chooser : FrameworkElement
                 var number = Ink.Line((i + 1).ToString(CultureInfo.InvariantCulture), _quiet, 20, dip);
                 dc.DrawText(number, new Point(14, Ink.Whole(y + (LineHeight - number.Height) / 2 - 0.5, dip)));
             }
+            var spot = Ink.Snap(new Rect(IconLeft, y + (LineHeight - IconSize) / 2, IconSize, IconSize), dip);
+            if (_lines[i].Icon is { } icon) dc.DrawImage(icon, spot);
+            else dc.DrawEllipse(null, Ink.Stroke(_faint, 1.2), new Point(spot.X + spot.Width / 2, spot.Y + spot.Height / 2), 3.6, 3.6);
+
             string words = armed ? "Forget " + _lines[i].Name + "?" : _lines[i].Name;
-            var name = Ink.Line(words, marked || armed ? _strong : _plain, width - 34 - MarkBox - Inset, dip);
-            dc.DrawText(name, new Point(34, Ink.Whole(y + (LineHeight - name.Height) / 2 - 0.5, dip)));
+            var name = Ink.Line(words, marked || armed ? _strong : _plain, width - NameLeft - MarkBox - Inset, dip);
+            dc.DrawText(name, new Point(NameLeft, Ink.Whole(y + (LineHeight - name.Height) / 2 - 0.5, dip)));
 
             if (!marked && !armed) continue;
             var box = MarkBoxOf(i, width);

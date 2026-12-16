@@ -19,7 +19,9 @@ Runtime is installed separately, from Microsoft.
 
 Claude, ChatGPT, Grok and Hark are the names of their owners' services.
 Minimal AI is not made by, or affiliated with, Anthropic, OpenAI, xAI or Hark,
-and carries none of their code, logos or pages.
+and carries none of their code, logos or pages. Beside a site's name it shows
+that site's own icon, as the site serves it to any browser, once the site has
+been opened; the icon is kept on your PC and is not part of this program.
 
 
 .NET application host

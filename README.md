@@ -4,7 +4,7 @@ A window onto the web assistants you already use, with one row of tabs. No title
 no settings, no account with Minimal. The row ends in four small buttons: reload, always on top,
 usage and new window. Under the row, the window is the assistant's own page.
 
-Version 0.3.0, for Windows 10 and 11. Minimal AI is a working name.
+Version 0.3.1, for Windows 10 and 11. Minimal AI is a working name.
 
 It opens Claude, ChatGPT, Grok and Hark. Each tab is an assistant plus an account, and every
 account keeps its own sign-in, so two accounts of the same assistant stay signed in side by side:
@@ -39,6 +39,11 @@ downloads, the microphone prompt) is the web engine's own and works as it does i
 The list of assistants is frosted glass: the page behind it shows through, blurred. That needs
 Windows 10 version 1803 or later; its corners are rounded on Windows 11.
 
+Each line of the list carries the assistant's own small icon, between the number and the name.
+Minimal AI ships no logos. The icon is the site's own, the one a browser shows on a tab, and it
+appears once that assistant has been opened for the first time. Until then the line shows a small
+ring.
+
 Rest the pointer on a button and its name appears under it.
 
 ## Usage
@@ -70,10 +75,12 @@ Everything is in `%LOCALAPPDATA%\MinimalAI`:
 
 - `session.json`: where each window was, which tabs were open, which accounts exist.
 - `Engine\`: the web engine's storage, one profile per account. Sign-ins live here.
+- `Icons\`: each assistant's site icon, as the web engine handed it over.
 
 Minimal AI makes no network connection of its own. The only traffic is the pages you open. It does
 not read, copy or send cookies, passwords or anything on a page, and it puts no script into any
-page. To remove every trace, delete that folder.
+page. From a page it takes only what a browser shows on a tab: the title, the address and the
+icon. To remove every trace, delete that folder.
 
 ## Known limits
 
@@ -110,7 +117,7 @@ every push. `python make-icon.py` redraws `app.ico`.
 
 ## How it is made
 
-Seven small C# files and one package, `Microsoft.Web.WebView2`, the bridge to the web engine that
+Eight small C# files and one package, `Microsoft.Web.WebView2`, the bridge to the web engine that
 ships inside Windows.
 
 - `src/Program.cs`: starts the app once.
@@ -119,6 +126,7 @@ ships inside Windows.
 - `src/ShellWindow.cs`: one window: its tabs, the accounts, the keys.
 - `src/TabRow.cs`: the row of tabs and buttons, and how every mark is drawn.
 - `src/Chooser.cs`: the list that drops from the plus, and its frosted glass.
+- `src/SiteIcons.cs`: the assistants' own site icons, kept for the list.
 - `src/Session.cs`: what is remembered between launches.
 
 ## License
